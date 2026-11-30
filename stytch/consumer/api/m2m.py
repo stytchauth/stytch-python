@@ -139,6 +139,10 @@ class M2M:
         if generic_claims is None:
             return None
 
+        # Session JWTs share the project's signing keys and must not pass as M2M tokens.
+        if "https://stytch.com/session" in generic_claims.untyped_claims:
+            return None
+
         scope = generic_claims.untyped_claims[_scope_claim]
         scopes = [s for s in scope.split(" ") if len(s) > 0]
         required_scopes = required_scopes or []
@@ -193,6 +197,10 @@ class M2M:
             base_url=self.api_base.base_url,
         )
         if generic_claims is None:
+            return None
+
+        # Session JWTs share the project's signing keys and must not pass as M2M tokens.
+        if "https://stytch.com/session" in generic_claims.untyped_claims:
             return None
 
         scope = generic_claims.untyped_claims[_scope_claim]

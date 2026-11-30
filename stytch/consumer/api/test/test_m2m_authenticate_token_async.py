@@ -16,6 +16,14 @@ FAKE_GENERIC_CLAIMS = GenericClaims(
     untyped_claims={"scope": "read:docs write:docs"},
 )
 
+SESSION_CLAIMS = GenericClaims(
+    reserved_claims={"sub": "user-test-123", "exp": 9999999999},
+    untyped_claims={
+        "scope": "read:docs write:docs",
+        "https://stytch.com/session": {"id": "session-test-123"},
+    },
+)
+
 
 def _make_m2m() -> M2M:
     mock_api_base = MagicMock()
@@ -66,6 +74,15 @@ class TestM2MAuthenticateTokenAsync(unittest.IsolatedAsyncioTestCase):
         result = await self.m2m.authenticate_token_async(
             access_token=FAKE_JWT, required_scopes=["admin"]
         )
+        self.assertIsNone(result)
+
+    @patch(
+        "stytch.consumer.api.m2m.jwt_helpers.authenticate_jwt_local_async",
+        new_callable=AsyncMock,
+    )
+    async def test_returns_none_for_session_jwt(self, mock_jwt) -> None:
+        mock_jwt.return_value = SESSION_CLAIMS
+        result = await self.m2m.authenticate_token_async(access_token=FAKE_JWT)
         self.assertIsNone(result)
 
     async def test_is_non_blocking_jwt_verification(self) -> None:
