@@ -9,6 +9,7 @@ import aiohttp
 import requests
 import requests.auth
 
+from stytch.core.http.paths import validate_url
 from stytch.version import __version__
 
 HEADERS = {
@@ -65,6 +66,7 @@ class SyncClient(ClientBase):
         params: Optional[Dict[str, Any]],
         headers: Optional[Dict[str, str]] = None,
     ) -> ResponseWithJson[requests.Response]:
+        validate_url(url)
         final_headers = self.headers.copy()
         final_headers.update(headers or {})
         resp = self._session.get(
@@ -78,6 +80,7 @@ class SyncClient(ClientBase):
         json: Optional[Dict[str, Any]],
         headers: Optional[Dict[str, str]] = None,
     ) -> ResponseWithJson[requests.Response]:
+        validate_url(url)
         final_headers = self.headers.copy()
         final_headers.update(headers or {})
         resp = self._session.post(url, json=json, headers=final_headers, auth=self.auth)
@@ -89,6 +92,7 @@ class SyncClient(ClientBase):
         form: Optional[Dict[str, Any]],
         headers: Optional[Dict[str, str]] = None,
     ) -> ResponseWithJson[requests.Response]:
+        validate_url(url)
         final_headers = self.headers.copy()
         final_headers.update(headers or {})
         resp = self._session.post(url, data=form, headers=final_headers, auth=self.auth)
@@ -100,6 +104,7 @@ class SyncClient(ClientBase):
         json: Optional[Dict[str, Any]],
         headers: Optional[Dict[str, str]] = None,
     ) -> ResponseWithJson[requests.Response]:
+        validate_url(url)
         final_headers = self.headers.copy()
         final_headers.update(headers or {})
         resp = self._session.put(url, json=json, headers=final_headers, auth=self.auth)
@@ -108,6 +113,7 @@ class SyncClient(ClientBase):
     def delete(
         self, url: str, headers: Optional[Dict[str, str]] = None
     ) -> ResponseWithJson[requests.Response]:
+        validate_url(url)
         final_headers = self.headers.copy()
         final_headers.update(headers or {})
         resp = self._session.delete(url, headers=final_headers, auth=self.auth)
@@ -179,6 +185,7 @@ class AsyncClient(ClientBase):
         params: Optional[Dict[str, Any]],
         headers: Optional[Dict[str, str]] = None,
     ) -> ResponseWithJson[aiohttp.ClientResponse]:
+        validate_url(url)
         final_headers = self.headers.copy()
         final_headers.update(headers or {})
         resp = await self._session.get(
@@ -192,6 +199,7 @@ class AsyncClient(ClientBase):
         json: Optional[Dict[str, Any]],
         headers: Optional[Dict[str, str]] = None,
     ) -> ResponseWithJson[aiohttp.ClientResponse]:
+        validate_url(url)
         final_headers = self.headers.copy()
         final_headers.update(headers or {})
         resp = await self._session.post(
@@ -205,6 +213,7 @@ class AsyncClient(ClientBase):
         form: Optional[Dict[str, Any]],
         headers: Optional[Dict[str, str]] = None,
     ) -> ResponseWithJson[aiohttp.ClientResponse]:
+        validate_url(url)
         final_headers = self.headers.copy()
         final_headers.update(headers or {})
         resp = await self._session.post(
@@ -218,6 +227,7 @@ class AsyncClient(ClientBase):
         json: Optional[Dict[str, Any]],
         headers: Optional[Dict[str, str]] = None,
     ) -> ResponseWithJson[aiohttp.ClientResponse]:
+        validate_url(url)
         final_headers = self.headers.copy()
         final_headers.update(headers or {})
         resp = await self._session.put(
@@ -228,6 +238,7 @@ class AsyncClient(ClientBase):
     async def delete(
         self, url: str, headers: Optional[Dict[str, str]] = None
     ) -> ResponseWithJson[aiohttp.ClientResponse]:
+        validate_url(url)
         final_headers = self.headers.copy()
         final_headers.update(headers or {})
         resp = await self._session.delete(url, headers=final_headers, auth=self.auth)

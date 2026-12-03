@@ -3,6 +3,8 @@
 import urllib.parse
 from typing import Any, Dict, Optional
 
+from stytch.core.http.paths import validate_url
+
 
 class ApiBase:
     def __init__(self, base_url: str) -> None:
@@ -14,7 +16,9 @@ class ApiBase:
         encoded_data = {
             key: urllib.parse.quote(str(value), safe="") for key, value in data.items()
         }
-        return url.format(**encoded_data)
+        formatted = url.format(**encoded_data)
+        validate_url(formatted)
+        return formatted
 
     def route_with_sub_url(self, sub_url: str, route: Optional[str] = None) -> str:
         sub_route = sub_url
