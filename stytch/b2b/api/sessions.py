@@ -918,14 +918,20 @@ class Sessions:
     ) -> Optional[LocalJWTResponse]:
         _session_claim = "https://stytch.com/session"
         _organization_claim = "https://stytch.com/organization"
-        generic_claims = jwt_helpers.authenticate_jwt_local(
-            project_id=self.project_id,
-            jwks_client=self.jwks_client,
-            jwt=session_jwt,
-            max_token_age_seconds=max_token_age_seconds,
-            leeway=leeway,
-            base_url=self.api_base.base_url,
-        )
+        try:
+            generic_claims = jwt_helpers.authenticate_jwt_local(
+                project_id=self.project_id,
+                jwks_client=self.jwks_client,
+                jwt=session_jwt,
+                max_token_age_seconds=max_token_age_seconds,
+                leeway=leeway,
+                base_url=self.api_base.base_url,
+            )
+        except jwt.PyJWKClientError:
+            # No usable signing key was found for this JWT (an unknown kid, a key
+            # type that PyJWT does not support, or a failed JWKS fetch), so return
+            # None and let callers fall back to the API.
+            return None
         if generic_claims is None:
             return None
 
@@ -974,14 +980,20 @@ class Sessions:
     ) -> Optional[LocalJWTResponse]:
         _session_claim = "https://stytch.com/session"
         _organization_claim = "https://stytch.com/organization"
-        generic_claims = await jwt_helpers.authenticate_jwt_local_async(
-            project_id=self.project_id,
-            jwks_client=self.jwks_client,
-            jwt=session_jwt,
-            max_token_age_seconds=max_token_age_seconds,
-            leeway=leeway,
-            base_url=self.api_base.base_url,
-        )
+        try:
+            generic_claims = await jwt_helpers.authenticate_jwt_local_async(
+                project_id=self.project_id,
+                jwks_client=self.jwks_client,
+                jwt=session_jwt,
+                max_token_age_seconds=max_token_age_seconds,
+                leeway=leeway,
+                base_url=self.api_base.base_url,
+            )
+        except jwt.PyJWKClientError:
+            # No usable signing key was found for this JWT (an unknown kid, a key
+            # type that PyJWT does not support, or a failed JWKS fetch), so return
+            # None and let callers fall back to the API.
+            return None
         if generic_claims is None:
             return None
 
