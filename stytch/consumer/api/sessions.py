@@ -574,6 +574,7 @@ class Sessions:
         local_resp = self.authenticate_jwt_local(
             session_jwt=session_jwt,
             max_token_age_seconds=max_token_age_seconds,
+            authorization_check=authorization_check,
         )
         if local_resp is not None:
             return AuthenticateJWTLocalResponse.from_json(
