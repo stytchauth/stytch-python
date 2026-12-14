@@ -2,10 +2,13 @@ from __future__ import annotations
 
 import asyncio
 import time
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import jwt as pyjwt
 import pydantic
+
+from stytch.shared import mldsa
+from stytch.shared.jwks_client import StytchJWKClient
 
 
 class GenericClaims(pydantic.BaseModel):
@@ -34,9 +37,10 @@ def authenticate_jwt_local(
     The value for leeway is the maximum allowable difference in seconds when
     comparing timestamps. It defaults to zero.
     """
-    signing_key = jwks_client.get_signing_key_from_jwt(jwt)
+    key, algorithm = _signing_key(jwks_client, jwt)
     return _authenticate_jwt_local(
-        signing_key=signing_key,
+        key=key,
+        algorithm=algorithm,
         project_id=project_id,
         jwt=jwt,
         base_url=base_url,
@@ -54,9 +58,10 @@ async def authenticate_jwt_local_async(
     max_token_age_seconds: Optional[int] = None,
     leeway: int = 0,
 ) -> Optional[GenericClaims]:
-    signing_key = await asyncio.to_thread(jwks_client.get_signing_key_from_jwt, jwt)
+    key, algorithm = await asyncio.to_thread(_signing_key, jwks_client, jwt)
     return _authenticate_jwt_local(
-        signing_key=signing_key,
+        key=key,
+        algorithm=algorithm,
         project_id=project_id,
         jwt=jwt,
         base_url=base_url,
@@ -65,9 +70,21 @@ async def authenticate_jwt_local_async(
     )
 
 
+def _signing_key(jwks_client: pyjwt.PyJWKClient, jwt: str) -> Tuple[Any, str]:
+    header = pyjwt.get_unverified_header(jwt)
+    if header.get("alg") != mldsa.ALGORITHM:
+        return jwks_client.get_signing_key_from_jwt(jwt).key, "RS256"
+    if not isinstance(jwks_client, StytchJWKClient):
+        raise pyjwt.PyJWKClientError(
+            "ML-DSA-44 tokens need a StytchJWKClient to look up their signing key"
+        )
+    return jwks_client.get_mldsa_key(header.get("kid")), mldsa.ALGORITHM
+
+
 def _authenticate_jwt_local(
     *,
-    signing_key: pyjwt.PyJWK,
+    key: Any,
+    algorithm: str,
     project_id: str,
     jwt: str,
     base_url: str,
@@ -85,15 +102,22 @@ def _authenticate_jwt_local(
 
     now = time.time()
 
+    pyjwt_verifies_signature = algorithm != mldsa.ALGORITHM
+
     try:
+        if not pyjwt_verifies_signature:
+            # PyJWT cannot verify ML-DSA-44, so the signature is checked here and
+            # PyJWT checks only the claims.
+            mldsa.verify_signature(jwt, key)
+
         # NOTE: The max_token_age_seconds value is applied after decoding.
         payload = pyjwt.decode(
             jwt,
-            signing_key.key,
-            algorithms=["RS256"],
+            key if pyjwt_verifies_signature else "",
+            algorithms=[algorithm] if pyjwt_verifies_signature else None,
             options={
                 "require": ["aud", "iss", "exp", "iat", "nbf"],
-                "verify_signature": True,
+                "verify_signature": pyjwt_verifies_signature,
                 "verify_aud": True,
                 "verify_iss": True,
                 "verify_exp": True,
