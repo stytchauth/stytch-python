@@ -30,6 +30,7 @@ from stytch.consumer.api.totps import TOTPs
 from stytch.consumer.api.users import Users
 from stytch.consumer.api.webauthn import WebAuthn
 from stytch.core.client_base import ClientBase
+from stytch.shared.jwks_client import StytchJWKClient
 
 
 class Client(ClientBase):
@@ -166,4 +167,4 @@ class Client(ClientBase):
     def get_jwks_client(self, project_id: str) -> jwt.PyJWKClient:
         data = {"project_id": project_id}
         url = self.api_base.url_for("/v1/sessions/jwks/{project_id}", data)
-        return jwt.PyJWKClient(url)
+        return StytchJWKClient(url)
