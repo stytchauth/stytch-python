@@ -8,6 +8,11 @@ It pairs well with the Stytch [Web SDK](https://www.npmjs.com/package/@stytch/va
 
 The Stytch Python library supports Python 3.10+
 
+Verifying ML-DSA-44 signed access tokens locally (M2M and Connected Apps) requires
+`cryptography>=48.0.0`, which the library installs. The cryptography wheels on PyPI support
+ML-DSA-44; if you build cryptography from source, link it against OpenSSL 3.5 or later, or
+local verification of those tokens raises `stytch.MLDSAUnsupportedError`.
+
 ## Installation
 
 ```

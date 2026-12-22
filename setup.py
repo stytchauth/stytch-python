@@ -44,7 +44,7 @@ setup(
         "Programming Language :: Python :: 3.11",
         "Programming Language :: Python :: 3.12",
     ],
-    python_requires=">=3.8",
+    python_requires=">=3.10",
     packages=find_packages(
         include=["stytch*"],
         exclude=["*.test", "*.tests", "*.test.*", "*.tests.*"],
@@ -53,6 +53,7 @@ setup(
     include_package_data=True,
     install_requires=[
         "aiohttp>=3.8.3",
+        "cryptography>=48.0.0",
         "requests>=2.7.0",
         "pydantic>=2.0",
         "pyjwt[crypto]>=2.9.0",

@@ -31,6 +31,7 @@ from stytch.consumer.api.fraud import Fraud
 from stytch.consumer.api.m2m import M2M
 from stytch.consumer.api.project import Project
 from stytch.core.client_base import ClientBase
+from stytch.shared.jwks_client import StytchJWKClient
 from stytch.shared.policy_cache import PolicyCache
 
 
@@ -178,4 +179,4 @@ class Client(ClientBase):
     def get_jwks_client(self, project_id: str) -> jwt.PyJWKClient:
         data = {"project_id": project_id}
         url = self.api_base.url_for("/v1/b2b/sessions/jwks/{project_id}", data)
-        return jwt.PyJWKClient(url)
+        return StytchJWKClient(url)
