@@ -56,3 +56,24 @@ class TestM2MAuthorization(unittest.TestCase):
                 has_scopes=["read:users"], required_scopes=["read"]
             )
             self.assertFalse(perform_authorization_check(params))
+
+    def test_scopes_with_more_than_one_colon(self):
+        with self.subTest("unrelated granted scope does not break the check"):
+            params = AuthorizationCheckParams(
+                has_scopes=["read:users:profile", "read:books"],
+                required_scopes=["read:books"],
+            )
+            self.assertTrue(perform_authorization_check(params))
+
+        with self.subTest("everything after the first colon is the resource"):
+            params = AuthorizationCheckParams(
+                has_scopes=["read:users:profile"],
+                required_scopes=["read:users:profile"],
+            )
+            self.assertTrue(perform_authorization_check(params))
+
+        with self.subTest("a shorter resource does not match"):
+            params = AuthorizationCheckParams(
+                has_scopes=["read:users"], required_scopes=["read:users:profile"]
+            )
+            self.assertFalse(perform_authorization_check(params))
