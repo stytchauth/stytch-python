@@ -256,6 +256,24 @@ class TestJWKSParsing(unittest.TestCase):
         time.sleep(0.6)
         self.assertEqual(_outcome(client, token), KEY_NOT_FOUND)
 
+    def test_akp_only_jwks_verifies_mldsa(self) -> None:
+        server = JWKSServer({"keys": [k for k in JWKS["keys"] if k["kty"] == "AKP"]})
+        self.addCleanup(server.close)
+        client = jwks_client(server.url)
+        self.assertEqual(_outcome(client, sign_mldsa(claims())), OK)
+        self.assertEqual(_outcome(client, sign_mldsa(claims())), OK)
+        self.assertEqual(server.hits, 1)
+
+    def test_akp_only_jwks_finds_a_new_key_when_the_cache_expires(self) -> None:
+        server = JWKSServer({"keys": [_akp("other")]})
+        self.addCleanup(server.close)
+        client = jwks_client(server.url, lifespan=0.5)
+        token = sign_mldsa(claims())
+        self.assertEqual(_outcome(client, token), KEY_NOT_FOUND)
+        server.jwks = {"keys": [k for k in JWKS["keys"] if k["kty"] == "AKP"]}
+        time.sleep(0.6)
+        self.assertEqual(_outcome(client, token), OK)
+
     def test_unsupported_backend_raises_a_specific_error(self) -> None:
         server = JWKSServer()
         self.addCleanup(server.close)

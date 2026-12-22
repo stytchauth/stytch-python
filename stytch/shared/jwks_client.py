@@ -1,12 +1,24 @@
 from __future__ import annotations
 
-from typing import Any, Dict
+import time
+from typing import Any, Dict, Optional
 
 import jwt as pyjwt
 from cryptography.exceptions import UnsupportedAlgorithm
 from cryptography.hazmat.primitives.asymmetric.mldsa import MLDSA44PublicKey
+from jwt.jwk_set_cache import JWKSetCache
 
 from stytch.shared import mldsa
+
+
+class _RSACache(JWKSetCache):
+    # PyJWT 2.15 parses on put, so a JWKS with no RSA keys would fail the
+    # fetch before its ML-DSA keys are read.
+    def put(self, jwk_set: Any) -> None:
+        try:
+            super().put(jwk_set)
+        except pyjwt.PyJWKSetError:
+            super().put(None)
 
 
 class StytchJWKClient(pyjwt.PyJWKClient):
@@ -20,6 +32,9 @@ class StytchJWKClient(pyjwt.PyJWKClient):
         super().__init__(*args, **kwargs)
         self._mldsa_keys: Dict[str, MLDSA44PublicKey] = {}
         self._mldsa_unsupported = False
+        self._mldsa_fetched_at: Optional[float] = None
+        if self.jwk_set_cache is not None:
+            self.jwk_set_cache = _RSACache(self.jwk_set_cache.lifespan)
 
     def fetch_data(self) -> Any:
         data = super().fetch_data()
@@ -38,18 +53,28 @@ class StytchJWKClient(pyjwt.PyJWKClient):
                 keys[jwk["kid"]] = key
         self._mldsa_keys = keys
         self._mldsa_unsupported = unsupported
+        self._mldsa_fetched_at = time.monotonic()
         return data
+
+    # Not get_jwk_set: PyJWKSet.from_dict raises on a JWKS with no RSA keys.
+    def _load_mldsa_keys(self) -> None:
+        if (
+            self.jwk_set_cache is None
+            or self._mldsa_fetched_at is None
+            or time.monotonic() > self._mldsa_fetched_at + self.jwk_set_cache.lifespan
+        ):
+            self.fetch_data()
 
     def get_mldsa_key(self, kid: Any) -> MLDSA44PublicKey:
         if not isinstance(kid, str):
             raise pyjwt.PyJWKClientError("ML-DSA-44 tokens must have a string kid")
-        self.get_jwk_set()
+        self._load_mldsa_keys()
         key = self._mldsa_keys.get(kid)
         if key is None:
             try:
                 # Refreshes the JWKS, under the same rate limit as RS256 lookups.
                 self.get_signing_key(kid)
-            except pyjwt.PyJWKClientError:
+            except (pyjwt.PyJWKClientError, pyjwt.PyJWKSetError):
                 pass
             key = self._mldsa_keys.get(kid)
         if key is not None:
