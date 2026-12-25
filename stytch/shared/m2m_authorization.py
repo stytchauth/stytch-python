@@ -25,14 +25,14 @@ def perform_authorization_check(params: AuthorizationCheckParams) -> bool:
         if ":" not in scope:
             client_scopes[scope].add("-")
         else:
-            action, resource = scope.split(":")
+            action, resource = scope.split(":", 1)
             client_scopes[action].add(resource)
 
     for required_scope in params.required_scopes:
         required_action = required_scope
         required_resource = "-"
         if ":" in required_scope:
-            required_action, required_resource = required_scope.split(":")
+            required_action, required_resource = required_scope.split(":", 1)
         if required_action not in client_scopes:
             return False
         resources = client_scopes[required_action]
